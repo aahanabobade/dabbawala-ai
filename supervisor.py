@@ -15,6 +15,7 @@ VICTIMS_PER_RAIN = 3
 RESTART_AFTER_SECONDS = 5
 
 LATEST_RAIN = "select coalesce(max(id), 0) from rain_events"
+SAVE_VICTIMS = "update rain_events set victims = $2 where id = $1"
 
 
 def start(name):
@@ -36,6 +37,7 @@ async def main():
                 print(f"\n*** MUMBAI RAINS! Down: {', '.join(victims)} ***\n")
                 for name in victims:
                     workers[name].kill()  # instant, no time to clean up
+                await conn.execute(SAVE_VICTIMS, latest, victims)
 
             for name in NAMES:
                 if workers[name].poll() is None:

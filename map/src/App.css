@@ -1,0 +1,87 @@
+.app {
+  display: grid;
+  grid-template-columns: 290px minmax(380px, 1fr) 330px;
+  height: 100vh;
+}
+.side, .register { padding: 28px 24px; overflow-y: auto; }
+h1 { font-size: 40px; font-weight: 800; line-height: 1; }
+h2 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+.intro { margin: 14px 0 24px; line-height: 1.5; }
+
+.score { display: flex; gap: 32px; margin-bottom: 28px; }
+.score dt { font-size: 15px; }
+.score dd { font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.score small { font-size: 17px; font-weight: 600; }
+
+ul { list-style: none; padding: 0; }
+.team li {
+  display: flex; justify-content: space-between;
+  padding: 8px 10px; margin: 0 -10px; border-radius: 6px;
+  transition: background 0.3s;
+}
+.team .down { background: #b3263a; color: #fff; }
+.live { margin-top: 20px; font-size: 14px; color: #4a6167; }
+
+.map { position: relative; overflow: hidden; background: #2f7487; transition: background 0.8s; }
+.map svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.land { fill: #cfdcc0; transition: fill 0.8s; }
+.raining .map { background: #1b3d4a; }
+.raining .land { fill: #8fa394; }
+
+.track { fill: none; stroke: #3b4a4d; stroke-width: 9; }
+.sleepers { fill: none; stroke: #cfdcc0; stroke-width: 5; stroke-dasharray: 3 7; }
+.road { stroke: #3b4a4d; stroke-width: 3; stroke-dasharray: 5 6; }
+.stop { fill: #fff; stroke: #14292e; stroke-width: 4; }
+.board { fill: #ffd21f; stroke: #14292e; stroke-width: 2; }
+.board-local, .board-name { text-anchor: middle; font-weight: 800; fill: #14292e; }
+.board-local { font-size: 19px; }
+.board-name { font-size: 15px; }
+.offices { fill: #566a6c; }
+
+.tiffin { transition: transform 0.5s ease-out; }
+.tiffin.carried { transition: transform 2.2s linear; }
+.steel { fill: #e9eef0; stroke: #14292e; stroke-width: 1.5; }
+.handle { fill: none; stroke: #14292e; stroke-width: 2; }
+.tiffin-art text { fill: #fff; font-size: 13px; font-weight: 800; }
+.stranded { animation: shake 0.5s infinite; }
+.stranded .steel, .stranded .handle { stroke: #d0142c; stroke-width: 4; }
+@keyframes shake {
+  25% { transform: rotate(-8deg); }
+  75% { transform: rotate(8deg); }
+}
+
+.rain {
+  position: absolute; inset: -20% 0 0; opacity: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(100deg, transparent 0 22px, rgb(255 255 255 / 0.28) 22px 23px);
+  -webkit-mask: repeating-linear-gradient(to bottom, #000 0 26px, transparent 26px 60px);
+  mask: repeating-linear-gradient(to bottom, #000 0 26px, transparent 26px 60px);
+  transition: opacity 0.6s;
+}
+.raining .rain { opacity: 1; animation: pour 0.35s linear infinite; }
+@keyframes pour { to { transform: translateY(60px); } }
+
+.alert {
+  position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 32px);
+  padding: 10px 18px; border-radius: 6px;
+  background: #b3263a; color: #fff; font-weight: 800; font-size: 18px;
+}
+
+.register li { display: flex; gap: 12px; padding: 9px 0; opacity: 0.6; transition: opacity 0.4s; }
+.register .delivered { opacity: 1; }
+.register p { line-height: 1.4; }
+.lid {
+  flex: none; display: grid; place-items: center;
+  width: 36px; height: 36px; border-radius: 6px;
+  color: #fff; font-weight: 800;
+}
+.empty { line-height: 1.5; }
+
+@media (max-width: 1000px) {
+  .app { display: block; height: auto; }
+  .map { height: 85vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stranded, .raining .rain { animation: none; }
+}
