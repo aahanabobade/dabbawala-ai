@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import './App.css'
 
@@ -80,10 +80,11 @@ function position(t: Tiffin, waitingIndex: number) {
   const from = STATIONS[t.station]
   if (t.status === 'carried') {
     const to = NEXT[t.station]
-    const lane = (LANGUAGES.indexOf(t.language) - 4.5) * 9
+    const lane = (TEAM.indexOf(carrier(t)) - 2) * 38
+    const office = t.station === 'churchgate'
     return {
-      x: from.x + (to.x - from.x) * 0.72 + lane,
-      y: from.y + (to.y - from.y) * 0.72 + Math.abs(lane) * 0.3,
+      x: from.x + (to.x - from.x) * (office ? 0.6 : 0.68) + (office ? lane * 0.9 : lane + 40),
+      y: from.y + (to.y - from.y) * (office ? 0.45 : 0.68),
     }
   }
   return {
@@ -307,17 +308,146 @@ function Lid({ language }: { language: string }) {
   )
 }
 
+function Cap() {
+  return (
+    <svg className="face" viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="18" r="10" fill="#b9794f" />
+      <path d="M5 15 Q16 10 27 15 L25 7 Q16 2 7 7 Z" fill="#fff" />
+      <path d="M11 22 Q16 26 21 22" fill="none" stroke="#3a2113" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 function TiffinMark({ tiffin, stranded }: { tiffin: Tiffin; stranded: boolean }) {
   const lid = LIDS[tiffin.language]
+  const walking = tiffin.status === 'carried' && !stranded
   return (
-    <g className={stranded ? 'tiffin-art stranded' : 'tiffin-art'}>
-      <path d="M-8 -11 V-16 H8 V-11" className="handle" />
-      <rect x="-13" y="-11" width="26" height="26" rx="4" className="steel" />
-      <rect x="-13" y="-11" width="26" height="18" rx="4" fill={lid?.color} />
-      <text y="3" textAnchor="middle">
-        {lid?.mark}
-      </text>
-    </g>
+    <>
+      {walking && (
+        <g className="walker">
+          <path d="M-5 45 V55 M5 45 V55" stroke="#3a2113" strokeWidth="4" strokeLinecap="round" />
+          <path d="M-9 31 Q0 24 9 31 L10 48 H-10 Z" fill="#fff" />
+          <circle cy="23" r="7" fill="#b9794f" />
+          <path d="M-8 21 Q0 17 8 21 L6 14 H-6 Z" fill="#fff" />
+          <text y="68" textAnchor="middle" className="walker-name">
+            {carrier(tiffin)}
+          </text>
+        </g>
+      )}
+      <g className={stranded ? 'tiffin-art stranded' : 'tiffin-art'}>
+        <path d="M-9 -9 V-18 H9 V-9" className="handle" />
+        <rect x="-13" y="1" width="26" height="12" rx="3" className="steel" />
+        <rect x="-14" y="-12" width="28" height="18" rx="5" className="lid-top" fill={lid?.color} />
+        <text y="2" textAnchor="middle">
+          {lid?.mark}
+        </text>
+      </g>
+    </>
+  )
+}
+
+function About() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [open, setOpen] = useState(false)
+
+  const show = () => {
+    setOpen(true)
+    dialog.current?.showModal()
+  }
+
+  return (
+    <>
+      <button className="about-button" onClick={show}>
+        About this project
+      </button>
+      <dialog
+        ref={dialog}
+        aria-label="About this project"
+        onClose={() => setOpen(false)}
+        onClick={(event) => event.target === dialog.current && dialog.current.close()}
+      >
+        <button className="close" onClick={() => dialog.current?.close()}>
+          Close
+        </button>
+        {open && <iframe src="/about.html" title="About Dabbawala AI" />}
+      </dialog>
+    </>
+  )
+}
+
+function Scenery() {
+  const coast =
+    'M130 -400 V-10 C90 60 120 130 100 200 C70 270 150 310 135 380 C120 440 170 480 140 540 C110 600 95 650 125 700 C140 730 130 750 150 770 V1200'
+  return (
+    <>
+      <defs>
+        <pattern id="waves" width="56" height="32" patternUnits="userSpaceOnUse">
+          <path d="M4 10 Q11 4 18 10 T32 10 M30 26 Q37 20 44 26 T58 26" className="wave" />
+        </pattern>
+        <pattern id="blocks" width="92" height="84" patternUnits="userSpaceOnUse">
+          <rect x="8" y="10" width="20" height="26" rx="3" />
+          <rect x="34" y="10" width="34" height="14" rx="3" />
+          <rect x="34" y="30" width="16" height="30" rx="3" />
+          <rect x="58" y="40" width="24" height="18" rx="3" />
+          <rect x="10" y="50" width="16" height="22" rx="3" />
+        </pattern>
+      </defs>
+      <rect x="-2000" y="-400" width="4000" height="1600" fill="url(#waves)" />
+      <path className="land" d={`${coast} H3000 V-400 Z`} />
+      <path className="blocks" d={`${coast} H3000 V-400 Z`} fill="url(#blocks)" />
+      <path className="beach" d={coast} />
+
+      {[
+        [10, 96],
+        [-60, 420],
+        [45, 560],
+      ].map(([x, y]) => (
+        <g key={y} className="boat" transform={`translate(${x} ${y})`}>
+          <path d="M-18 0 H18 L11 10 H-11 Z" fill="#7a1f3d" />
+          <path d="M1 -3 V-30 L17 -3 Z" fill="#fff" />
+          <path d="M-2 -3 V-22 L-14 -3 Z" fill="#ffc21a" />
+        </g>
+      ))}
+
+      {[
+        [138, 40],
+        [122, 196],
+        [160, 455],
+        [132, 590],
+      ].map(([x, y]) => (
+        <g key={y} className="palm" transform={`translate(${x} ${y})`}>
+          <path d="M0 0 Q3 -12 0 -22" />
+          <path className="leaf" d="M0 -22 Q-12 -28 -16 -16 M0 -22 Q12 -28 16 -16 M0 -22 Q-6 -34 -14 -32 M0 -22 Q6 -34 14 -32" />
+        </g>
+      ))}
+
+      <path className="track" d="M205 -400 V120 L245 375 L200 630" />
+      <path className="sleepers" d="M205 -400 V120 L245 375 L200 630" />
+      <g className="train">
+        {[-34, 0, 34].map((x) => (
+          <g key={x} transform={`translate(${x} 0)`}>
+            <rect x="-16" y="-8" width="32" height="16" rx="4" fill="#7a1f3d" />
+            <rect x="-16" y="-2" width="32" height="4" fill="#ffc21a" />
+          </g>
+        ))}
+        <animateMotion
+          dur="16s"
+          repeatCount="indefinite"
+          rotate="auto"
+          keyTimes="0;1"
+          path="M205 -120 V120 L245 375 L200 630 L245 375 L205 120 V-120"
+        />
+      </g>
+      <path className="road" d="M200 630 L372 706" />
+
+      <g transform="translate(375 628)" className="offices">
+        <path d="M0 92 V40 H34 V92 Z M78 92 V46 H112 V92 Z" />
+        <path d="M34 92 V24 H78 V92 Z" />
+        <path d="M34 24 Q56 -14 78 24 Z" className="dome" />
+        <path d="M53 4 V-18 H59 V4 Z" className="dome" />
+        <path className="windows" d="M8 52 h7 v12 h-7z M20 52 h7 v12 h-7z M86 58 h7 v12 h-7z M98 58 h7 v12 h-7z M42 38 h8 v14 h-8z M62 38 h8 v14 h-8z M50 92 V72 Q56 64 62 72 V92 Z" />
+      </g>
+    </>
   )
 }
 
@@ -357,25 +487,12 @@ export default function App() {
       <section className="side">
         <h1>Dabbawala AI</h1>
         <p className="intro">
-          One message becomes ten AI translations, carried across Mumbai like
-          tiffins. Rain can stop a dabbawala. It can’t stop the delivery.
+          Five AI dabbawalas carry your message across Mumbai in ten languages.
+          Rain can stop a dabbawala. It can’t stop the delivery.
         </p>
+        <About />
 
         <OrderForm />
-
-        <dl className="score">
-          <div>
-            <dt>Delivered</dt>
-            <dd>
-              {delivered}
-              <small> of {run.length}</small>
-            </dd>
-          </div>
-          <div>
-            <dt>Rescued</dt>
-            <dd>{rescued.size}</dd>
-          </div>
-        </dl>
 
         <h2>The team</h2>
         <ul className="team">
@@ -390,6 +507,7 @@ export default function App() {
             )
             return (
               <li key={name} className={down ? 'down' : ''}>
+                <Cap />
                 <strong>{name}</strong>
                 <span>
                   {down
@@ -402,18 +520,12 @@ export default function App() {
             )
           })}
         </ul>
-        <p className="live">{live ? 'Live' : 'Connecting…'}</p>
+        {!live && <p className="live">Connecting to the live map…</p>}
       </section>
 
       <section className="map" aria-label="Map of Mumbai's Western line">
         <svg viewBox="0 0 520 760" role="img" aria-label="Tiffins on the move">
-          <path
-            className="land"
-            d="M130 -10 C90 60 120 130 100 200 C70 270 150 310 135 380 C120 440 170 480 140 540 C110 600 95 650 125 700 C140 730 130 750 150 770 H3000 V-10 Z"
-          />
-          <polyline className="track" points="205,-10 205,120 245,375 200,630" />
-          <polyline className="sleepers" points="205,-10 205,120 245,375 200,630" />
-          <path className="road" d="M200 630 L400 718" />
+          <Scenery />
 
           {Object.values(STATIONS).map((s) => (
             <g key={s.name} transform={`translate(${s.x} ${s.y})`}>
@@ -429,12 +541,6 @@ export default function App() {
               </g>
             </g>
           ))}
-
-          <g transform="translate(435 672)" className="offices">
-            <rect x="0" y="22" width="22" height="48" />
-            <rect x="25" y="0" width="26" height="70" />
-            <rect x="54" y="32" width="20" height="38" />
-          </g>
 
           {drawn.map((t) => {
             const p = places.get(t.id)!
@@ -460,6 +566,14 @@ export default function App() {
       </section>
 
       <section className="register">
+        <div className="score">
+          <p>
+            <strong>{delivered}</strong> of {run.length} delivered
+          </p>
+          <p>
+            <strong>{rescued.size}</strong> rescued
+          </p>
+        </div>
         <h2>Delivery register</h2>
         {register.length === 0 && (
           <p className="empty">No orders yet. Place one to see it here.</p>

@@ -1,8 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap');
+/* Both typefaces come from Ek Type, a Mumbai type foundry */
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;600;800&display=swap');
 
 * { box-sizing: border-box; margin: 0; }
 body {
   font-family: 'Mukta', system-ui, sans-serif;
-  color: #14292e;
-  background: #f4f7f6;
+  color: #1c2b33;
+  background: #7a1f3d;
 }
