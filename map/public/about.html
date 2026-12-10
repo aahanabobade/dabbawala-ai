@@ -11,48 +11,87 @@
       header { padding: 64px 40px 34px; background: #7a1f3d; color: #fff; border-bottom: 10px solid #ffc21a; }
       h1 { font: 800 42px/1.05 'Baloo 2', 'Mukta', sans-serif; color: #ffc21a; max-width: 14em; }
       header p { margin-top: 12px; max-width: 34em; }
-      main { max-width: 680px; padding: 8px 40px 48px; }
+      main { max-width: 760px; padding: 8px 40px 48px; }
       h2 { font: 800 26px/1.2 'Baloo 2', 'Mukta', sans-serif; color: #7a1f3d; margin: 30px 0 8px; }
       p + p { margin-top: 10px; }
       ol { padding-left: 1.3em; } li { margin: 8px 0; } li::marker { font-weight: 800; color: #7a1f3d; }
       table { border-collapse: collapse; width: 100%; } th, td { text-align: left; vertical-align: top; padding: 7px 16px 7px 0; } th { white-space: nowrap; }
       tr + tr { border-top: 1px solid #d5dee2; }
       a { color: #7a1f3d; font-weight: 800; }
+      .diagram { overflow-x: auto; margin: 14px 0; }
+      .diagram svg { display: block; width: 100%; min-width: 600px; }
+      .diagram rect { fill: #ffc21a; stroke: #1c2b33; stroke-width: 2; }
+      .diagram .db { fill: #7a1f3d; }
+      .diagram .out { fill: #fff; }
+      .diagram text { font: 600 14px 'Mukta', system-ui, sans-serif; fill: #1c2b33; text-anchor: middle; }
+      .diagram .name { font-size: 17px; font-weight: 800; }
+      .diagram .on-db { fill: #fff; }
+      .diagram .line { fill: none; stroke: #1c2b33; stroke-width: 2; marker-end: url(#tip); }
       @media (max-width: 520px) { header, main { padding-left: 22px; padding-right: 22px; } h1 { font-size: 34px; } }
     </style>
   </head>
   <body>
     <header>
-      <h1>The lunch must arrive, even if the dabbawala doesn’t</h1>
-      <p>Dabbawala AI is a crash-proof AI system inspired by the people who carry home-cooked lunches across Mumbai every day.</p>
+      <h1>How Dabbawala AI survives a crash</h1>
+      <p>A distributed job queue for AI tasks. Any worker can die at any moment, and every task still finishes.</p>
     </header>
     <main>
-      <h2>Why I built it</h2>
-      <p>AI tasks are slow, and the servers running them can crash halfway. When that happens, work can get lost or done twice.</p>
-      <p>I wanted to show how a system can recover by itself, in a way anyone can see and understand.</p>
+      <h2>The problem</h2>
+      <p>AI calls are slow. If a server crashes halfway through one, the task can get lost. If you simply run it again, it can get delivered twice.</p>
+      <p>This system has to avoid both. Translation is just the sample task. It could be any slow AI job, such as reading documents or writing reports.</p>
 
-      <h2>How it works</h2>
+      <h2>The architecture</h2>
+      <div class="diagram">
+        <svg viewBox="0 0 700 370" role="img" aria-label="The browser sends an order to the API, which saves ten tiffins in Postgres. Five workers borrow tiffins from Postgres and call OpenAI. A supervisor restarts crashed workers. Postgres sends live updates to the browser.">
+          <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#1c2b33" /></marker></defs>
+          <path class="line" d="M580 60 V24 H85 V60" /><text x="332" y="17">live updates</text>
+          <rect x="10" y="62" width="150" height="62" rx="10" class="out" /><text x="85" y="99" class="name">Your browser</text>
+          <path class="line" d="M160 93 H256" /><text x="208" y="84">order</text>
+          <rect x="260" y="62" width="130" height="62" rx="10" /><text x="325" y="99" class="name">API</text>
+          <path class="line" d="M390 93 H486" /><text x="438" y="84">10 tiffins</text>
+          <rect x="490" y="62" width="180" height="62" rx="10" class="db" /><text x="580" y="89" class="name on-db">Postgres</text><text x="580" y="110" class="on-db">queue and register</text>
+          <path class="line" d="M545 196 V128" /><text x="507" y="166">borrow</text>
+          <path class="line" d="M615 196 V128" /><text x="662" y="166">drop off</text>
+          <rect x="490" y="200" width="180" height="62" rx="10" /><text x="580" y="227" class="name">5 dabbawalas</text><text x="580" y="248">workers</text>
+          <path class="line" d="M490 231 H394" /><text x="442" y="222">translate</text>
+          <rect x="260" y="200" width="130" height="62" rx="10" class="out" /><text x="325" y="237" class="name">OpenAI</text>
+          <path class="line" d="M580 314 V266" /><text x="634" y="294">restart</text>
+          <rect x="490" y="318" width="180" height="46" rx="10" /><text x="580" y="347" class="name">Supervisor</text>
+        </svg>
+      </div>
+
+      <h2>The life of a tiffin</h2>
       <ol>
-        <li><strong>You send a message.</strong> It becomes ten tiffins, each bound for a different Indian language.</li>
-        <li><strong>Dabbawalas pick them up.</strong> Each one is a separate program. At Andheri, it asks an AI model for the translation.</li>
-        <li><strong>They only borrow a tiffin for 30 seconds.</strong> If a dabbawala crashes, the time runs out and someone else takes over from the last station.</li>
-        <li><strong>The register accepts each tiffin once.</strong> So a rescue never turns into a second delivery.</li>
+        <li><strong>Queue it.</strong> The API saves an order and its ten tiffins in one transaction. Either all ten exist, or none do.</li>
+        <li><strong>Borrow it.</strong> A worker takes a tiffin with <code>FOR UPDATE SKIP LOCKED</code>, so two workers never grab the same one. It gets a 30-second lease.</li>
+        <li><strong>Save progress.</strong> Each station is a checkpoint. After a crash, work resumes from the last station instead of the start.</li>
+        <li><strong>Check who owns it.</strong> Before every update, a worker must prove it still holds the tiffin. A slow worker can’t overwrite the one that replaced it.</li>
+        <li><strong>Deliver it once.</strong> The status and register entry are saved together, and the register accepts each tiffin ID only once.</li>
       </ol>
 
-      <h2>What the rain does</h2>
-      <p>It’s not just an animation. <strong>Make it rain</strong> instantly kills three of the five running programs. Dropped tiffins shake on the map until they’re rescued.</p>
-      <p>In one test I sent 30 tiffins and made it rain. Three were dropped, all three were rescued, and all 30 were delivered.</p>
-
-      <h2>What it’s built with</h2>
+      <h2>When things go wrong</h2>
       <table>
-        <tr><th>Workers and API</th><td>Python, FastAPI and Docker, on Render</td></tr>
-        <tr><th>Queue and register</th><td>Postgres on Supabase, using row locks and timed leases</td></tr>
-        <tr><th>AI</th><td>OpenAI, for the translations</td></tr>
-        <tr><th>Live map</th><td>React, TypeScript, Supabase Realtime and real OpenStreetMap data, on Vercel</td></tr>
+        <tr><th>Worker crashes</th><td>Its lease runs out and another worker takes over. The supervisor starts a replacement after about 5 seconds.</td></tr>
+        <tr><th>Worker is too slow</th><td>It loses the tiffin, and its late update is rejected.</td></tr>
+        <tr><th>AI call fails</th><td>The tiffin is tried again, up to 3 times.</td></tr>
+        <tr><th>Everything stops</th><td>The tiffins wait safely in Postgres until the system is back.</td></tr>
+      </table>
+      <p>The rain button is a real test: it instantly kills 3 of the 5 workers. In one run of 30 tiffins, 3 were dropped, all 3 were rescued, and all 30 arrived.</p>
+
+      <h2>The choices I made</h2>
+      <table>
+        <tr><th>Postgres, not Kafka</th><td>At this size, one database can be both queue and register. That keeps each update in a single transaction, with less to run.</td></tr>
+        <tr><th>A 30-second lease</th><td>A shorter one could repeat slow AI calls. A longer one would make rescues slower.</td></tr>
+        <tr><th>Try again, record once</th><td>An AI call may run twice after a crash, but its delivery is recorded only once. That’s safer than losing it.</td></tr>
+        <tr><th>Built-in limits</th><td>A daily order cap and a content check keep a public demo safe and cheap.</td></tr>
       </table>
 
-      <h2>Who made it</h2>
-      <p>Aahana Bobade, a backend and AI engineer in Mumbai. <a href="https://github.com/aahanabobade/dabbawala-ai" target="_blank" rel="noopener">See the code on GitHub</a></p>
+      <h2>What I’d change at scale</h2>
+      <p>All five workers share one container, so that container is a single point of failure. I’d spread them across machines, replace constant polling with notifications, and move to a dedicated queue once Postgres became the bottleneck.</p>
+
+      <h2>Built with</h2>
+      <p>Python, FastAPI, Postgres, Docker, React and TypeScript. It runs on Render, Supabase and Vercel.</p>
+      <p>Made by Aahana Bobade, a backend and AI engineer in Mumbai. <a href="https://github.com/aahanabobade/dabbawala-ai" target="_blank" rel="noopener">See the code on GitHub</a></p>
     </main>
   </body>
 </html>
