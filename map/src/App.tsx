@@ -197,7 +197,42 @@ async function send(path: string, body?: object): Promise<string | null> {
   }
 }
 
+// Render's free plan sleeps when idle. Wake it when someone visits, and keep
+// it awake while they are looking at the page.
+function useKitchenAwake() {
+  const [awake, setAwake] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    let stopped = false
+    let timer: number
+
+    const ping = async () => {
+      let ok = true
+      if (!document.hidden) {
+        const slow = window.setTimeout(() => !stopped && setAwake(false), 2000)
+        ok = await fetch(`${API_URL}/health`).then(
+          (response) => response.ok,
+          () => false,
+        )
+        clearTimeout(slow)
+        if (stopped) return
+        setAwake(ok)
+      }
+      timer = window.setTimeout(ping, ok ? 5 * 60 * 1000 : 5000)
+    }
+
+    ping()
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
+  }, [])
+
+  return awake
+}
+
 function OrderForm() {
+  const awake = useKitchenAwake()
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -225,6 +260,11 @@ function OrderForm() {
       <button disabled={sending || !message.trim()}>
         {sending ? 'Packing tiffins…' : 'Send ten tiffins'}
       </button>
+      {awake === false && (
+        <p className="waking" role="status">
+          Waking up the dabbawalas. This can take a minute…
+        </p>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}

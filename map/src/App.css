@@ -105,3 +105,5 @@ button:focus-visible, input:focus-visible { outline: 3px solid #2f7487; outline-
 .rain-control { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; max-width: calc(100% - 48px); }
 .rain-control button { flex: none; }
 .rain-control .error { margin: 0; }
+
+.waking { line-height: 1.4; font-weight: 600; }
