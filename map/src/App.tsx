@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import './App.css'
 
@@ -6,6 +6,8 @@ const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_KEY,
 )
+
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
 type Station = 'andheri' | 'dadar' | 'churchgate'
 
@@ -177,6 +179,85 @@ function useLiveTiffins() {
   return { tiffins, rain, rainSeenAt, rescued, live, now }
 }
 
+// Returns an error message, or null if it worked
+async function send(path: string, body?: object): Promise<string | null> {
+  try {
+    const response = await fetch(`${API_URL}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body && JSON.stringify(body),
+    })
+    if (response.ok) return null
+    const { detail } = await response.json()
+    return typeof detail === 'string'
+      ? detail
+      : 'Please write a message of up to 200 characters.'
+  } catch {
+    return 'Couldn’t reach the kitchen. Please try again in a minute.'
+  }
+}
+
+function OrderForm() {
+  const [message, setMessage] = useState('')
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setSending(true)
+    const problem = await send('/orders', { message })
+    setError(problem)
+    if (!problem) setMessage('')
+    setSending(false)
+  }
+
+  return (
+    <form className="order" onSubmit={submit}>
+      <label htmlFor="message">Your message</label>
+      <input
+        id="message"
+        value={message}
+        onChange={(event) => setMessage(event.target.value)}
+        maxLength={200}
+        placeholder="Your lunch is on the way"
+        required
+      />
+      <button disabled={sending || !message.trim()}>
+        {sending ? 'Packing tiffins…' : 'Send ten tiffins'}
+      </button>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  )
+}
+
+function RainButton() {
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const pour = async () => {
+    setSending(true)
+    setError(await send('/rain'))
+    setSending(false)
+  }
+
+  return (
+    <div className="rain-control">
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <button onClick={pour} disabled={sending}>
+        Make it rain
+      </button>
+    </div>
+  )
+}
+
 function Lid({ language }: { language: string }) {
   const lid = LIDS[language]
   return (
@@ -239,6 +320,8 @@ export default function App() {
           One message becomes ten AI translations, carried across Mumbai like
           tiffins. Rain can stop a dabbawala. It can’t stop the delivery.
         </p>
+
+        <OrderForm />
 
         <dl className="score">
           <div>
@@ -327,6 +410,7 @@ export default function App() {
           })}
         </svg>
         <div className="rain" aria-hidden="true" />
+        <RainButton />
         {raining && (
           <p className="alert" role="status">
             Mumbai rains!{' '}

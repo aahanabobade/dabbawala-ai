@@ -3,24 +3,24 @@
   grid-template-columns: 290px minmax(380px, 1fr) 330px;
   height: 100vh;
 }
-.side, .register { padding: 28px 24px; overflow-y: auto; }
-h1 { font-size: 40px; font-weight: 800; line-height: 1; }
+.side, .register { padding: 22px 24px; overflow-y: auto; }
+h1 { font-size: 36px; font-weight: 800; line-height: 1; }
 h2 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
-.intro { margin: 14px 0 24px; line-height: 1.5; }
+.intro { margin: 10px 0 16px; line-height: 1.5; }
 
-.score { display: flex; gap: 32px; margin-bottom: 28px; }
+.score { display: flex; gap: 32px; margin-bottom: 16px; }
 .score dt { font-size: 15px; }
-.score dd { font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.score dd { font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .score small { font-size: 17px; font-weight: 600; }
 
 ul { list-style: none; padding: 0; }
 .team li {
   display: flex; justify-content: space-between;
-  padding: 8px 10px; margin: 0 -10px; border-radius: 6px;
+  padding: 3px 10px; margin: 0 -10px; border-radius: 6px;
   transition: background 0.3s;
 }
 .team .down { background: #b3263a; color: #fff; }
-.live { margin-top: 20px; font-size: 14px; color: #4a6167; }
+.live { margin-top: 10px; font-size: 14px; color: #4a6167; }
 
 .map { position: relative; overflow: hidden; background: #2f7487; transition: background 0.8s; }
 .map svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -85,3 +85,23 @@ ul { list-style: none; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   .stranded, .raining .rain { animation: none; }
 }
+
+button, input { font: inherit; }
+button {
+  padding: 8px 16px; border: 0; border-radius: 6px;
+  background: #14292e; color: #fff; font-weight: 800; cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid #2f7487; outline-offset: 2px; }
+.order { display: grid; gap: 8px; margin-bottom: 20px; }
+.order label { font-weight: 600; }
+.order input { width: 100%; padding: 8px 10px; border: 2px solid #14292e; border-radius: 6px; background: #fff; }
+.order .error { color: #b3263a; font-weight: 600; line-height: 1.4; }
+.rain-control { position: absolute; left: 24px; bottom: 24px; max-width: 240px; }
+.rain-control button { padding: 12px 22px; background: #ffd21f; color: #14292e; font-size: 18px; border: 2px solid #14292e; }
+.rain-control .error { margin-bottom: 10px; padding: 8px 12px; border-radius: 6px; background: #fff; font-weight: 600; line-height: 1.4; }
+
+/* Show the message beside the rain button, not over Churchgate */
+.rain-control { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; max-width: calc(100% - 48px); }
+.rain-control button { flex: none; }
+.rain-control .error { margin: 0; }
