@@ -248,6 +248,7 @@ function OrderForm() {
   return (
     <form className="order" onSubmit={submit}>
       <label htmlFor="message">Your message</label>
+      <p>We will translate it into 10 Indian languages.</p>
       <input
         id="message"
         value={message}
