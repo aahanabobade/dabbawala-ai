@@ -11,7 +11,7 @@
   height: 100vh;
 }
 h1, h2, .score strong, .board-name, .board-local, button { font-family: 'Baloo 2', 'Mukta', system-ui, sans-serif; }
-h1 { font-size: 46px; font-weight: 800; line-height: 0.95; letter-spacing: -0.01em; }
+h1 { font-size: 36px; white-space: nowrap; font-weight: 800; line-height: 0.95; letter-spacing: -0.01em; }
 h2 { font-size: 19px; font-weight: 800; line-height: 1.2; }
 ul { list-style: none; padding: 0; }
 
@@ -28,21 +28,33 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 .side {
   padding: 26px 24px; overflow-y: auto;
   background: var(--maroon); color: #fff;
-  border-right: 10px solid var(--marigold);
+  padding-top: 0;
 }
-.side h1 { color: var(--marigold); }
-.intro { margin: 12px 0 14px; line-height: 1.45; }
+.side { position: relative; padding-right: 40px; }
+/* Kaali-peeli taxi checks */
+.side, .hero { --check: 8px; }
+.app::before {
+  content: ''; position: absolute; z-index: 2; top: 0; bottom: 0; left: 284px; width: 16px;
+  background: conic-gradient(#171314 25%, var(--marigold) 0 50%, #171314 0 75%, var(--marigold) 0) 0 0 / 16px 16px;
+}
+.app { position: relative; }
+.hero { position: relative; height: 164px; margin: 0 -40px 12px -24px; padding: 10px 24px; }
+.hero .skyline { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero h1, .hero p { position: relative; color: var(--maroon); }
+.local-name { font: 800 17px/1.2 'Baloo 2', 'Mukta', sans-serif; }
+.intro { margin: 0 0 12px; line-height: 1.45; }
 .about-button { padding: 4px 14px; background: transparent; color: #fff; box-shadow: inset 0 0 0 2px #fff; }
 
-.order { display: grid; gap: 8px; margin: 20px 0 22px; }
+.order { display: grid; gap: 7px; margin: 12px 0 14px; }
 .order label { font-weight: 800; }
 .order input { font-family: inherit; width: 100%; padding: 9px 14px; border: 0; border-radius: 10px; background: #fff; color: var(--ink); }
 .order p { font-weight: 600; line-height: 1.4; }
 .order .error { color: #ffd9a0; }
 
-.team { margin-top: 6px; }
-.team li { display: flex; align-items: center; gap: 10px; padding: 3px 10px; margin: 0 -10px; border-radius: 10px; transition: background 0.3s; }
-.team span { margin-left: auto; font-size: 15px; white-space: nowrap; }
+.team { display: grid; grid-template-columns: repeat(5, 1fr); margin: 6px -8px 0; text-align: center; }
+.team li { display: grid; justify-items: center; padding: 5px 0; border-radius: 10px; line-height: 1.25; transition: background 0.3s; }
+.team strong { font-size: 14px; }
+.team span { font-size: 12px; }
 .team .down { background: #fff; color: var(--maroon); font-weight: 800; }
 .face { width: 28px; height: 28px; flex: none; }
 .down .face { transform: rotate(80deg); transition: transform 0.4s; }
@@ -50,34 +62,37 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 
 /* Middle: the map */
 .map { position: relative; overflow: hidden; background: var(--sea); transition: background 0.8s; }
-.map svg[role='img'] { display: block; width: 100%; height: 100%; overflow: visible; }
-.raining { --sea: #123f4d; --land: #93a78f; --block: #829881; --sand: #b5a987; }
-.wave { fill: none; stroke: #fff; stroke-opacity: 0.2; stroke-width: 2; stroke-linecap: round; }
-.land { fill: var(--land); transition: fill 0.8s; }
-#blocks rect { fill: var(--block); transition: fill 0.8s; }
-.beach { fill: none; stroke: var(--sand); stroke-width: 12; transition: stroke 0.8s; }
-.palm path { fill: none; stroke: #7b5a36; stroke-width: 3; stroke-linecap: round; }
-.palm .leaf { stroke: #3c7d4c; stroke-width: 4; }
-.track { fill: none; stroke: #3c474b; stroke-width: 12; }
-.sleepers { fill: none; stroke: var(--sand); stroke-width: 7; stroke-dasharray: 3 8; }
-.road { fill: none; stroke: #3c474b; stroke-width: 4; stroke-dasharray: 1 9; stroke-linecap: round; }
-.offices path { fill: #c98a5a; }
-.offices .dome { fill: var(--maroon); }
-.offices .windows { fill: #fbe7b5; }
+.basemap { position: absolute !important; inset: 0; transition: filter 0.8s; }
+.raining .basemap { filter: brightness(0.5) saturate(0.7); }
+.map .overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+.basemap .maplibregl-ctrl-attrib { font-size: 11px; }
+.track { fill: none; stroke: #3c474b; stroke-width: 9; }
+.sleepers { fill: none; stroke: #f6e7c4; stroke-width: 5; stroke-dasharray: 3 8; }
 .stop { fill: #fff; stroke: var(--ink); stroke-width: 5; }
 .board { fill: var(--marigold); stroke: var(--ink); stroke-width: 3; }
 .board-local, .board-name { text-anchor: middle; font-weight: 800; fill: var(--ink); }
 .board-local { font-size: 20px; }
 .board-name { font-size: 16px; }
 
+
+.plate { fill: #fff; fill-opacity: 0.88; }
+.plate-name { font-size: 14px; font-weight: 800; fill: var(--maroon); }
+.road { fill: none; stroke: var(--ink); stroke-width: 4; stroke-dasharray: 1 8; stroke-linecap: round; }
+.wheel { transform-box: fill-box; transform-origin: center; animation: roll 0.9s linear infinite; }
+.wheel circle { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.wheel path { stroke: var(--ink); stroke-width: 1; }
+@keyframes roll { to { transform: rotate(360deg); } }
+.frame { fill: none; stroke: #c8202f; stroke-width: 2.5; stroke-linejoin: round; }
+.kurta { stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+.leg { fill: none; stroke: #efe6d2; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; paint-order: stroke; }
+.arm { fill: none; stroke: #b9794f; stroke-width: 3.5; stroke-linecap: round; }
+.cyclist-name { font-size: 13px; font-weight: 800; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
 .tiffin { transition: transform 0.5s ease-out; }
 .tiffin.carried { transition: transform 2.2s linear; }
 .steel { fill: #eef3f5; stroke: var(--ink); stroke-width: 2; }
 .lid-top { stroke: var(--ink); stroke-width: 2; }
 .handle { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
 .tiffin-art text { fill: #fff; font-size: 13px; font-weight: 800; }
-.walker path, .walker circle { stroke-linejoin: round; }
-.walker-name { font-size: 13px; font-weight: 800; fill: var(--ink); paint-order: stroke; stroke: var(--land); stroke-width: 4px; }
 .stranded { animation: shake 0.5s infinite; }
 .stranded .steel, .stranded .handle, .stranded .lid-top { stroke: #e0182d; stroke-width: 4; }
 @keyframes shake {
@@ -107,9 +122,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 
 /* Right: the register */
 .register { padding: 22px 24px; overflow-y: auto; background: #f3f7f8; }
-.score { display: flex; gap: 26px; margin-bottom: 14px; }
-.score p { font-weight: 600; white-space: nowrap; }
-.score strong { display: block; font-size: 52px; font-weight: 800; line-height: 0.95; color: var(--maroon); font-variant-numeric: tabular-nums; }
+/* A platform indicator board, like the ones at every local station */
+.indicator { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; margin-bottom: 16px; border-radius: 8px; background: #17120f; color: #ffb52e; }
+.indicator p { font: 900 15px/1.1 'Doto', 'Mukta', monospace; }
+.indicator strong { display: block; font-size: 32px; font-weight: 900; }
 .register ul { margin-top: 4px; }
 .register li { display: flex; align-items: center; gap: 12px; padding: 5px 0; }
 .register li p { line-height: 1.3; }
@@ -133,10 +149,13 @@ dialog iframe { display: block; width: 100%; height: 100%; border: 0; }
 
 @media (max-width: 1000px) {
   .app { display: block; height: auto; }
-  .side { border-right: 0; border-bottom: 10px solid var(--marigold); overflow: visible; }
+  .side { padding-right: 24px; overflow: visible; }
+  .hero { margin-right: -24px; }
+  .app::before { display: none; }
   .map { height: 85vh; }
 }
 @media (prefers-reduced-motion: reduce) {
   .stranded, .raining .rain { animation: none; }
   .train { display: none; }
+  .wheel { animation: none; }
 }

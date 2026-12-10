@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { createClient } from '@supabase/supabase-js'
+import { makeView, type Point, type Size, type View } from './geo'
+import { BaseMap, Skyline } from './Scenery'
 import './App.css'
 
 const supabase = createClient(
@@ -48,20 +50,12 @@ const LIDS: Record<string, { mark: string; color: string }> = {
 }
 const LANGUAGES = Object.keys(LIDS)
 
-const STATIONS: Record<
-  Station,
-  { x: number; y: number; name: string; local: string }
-> = {
-  andheri: { x: 205, y: 120, name: 'ANDHERI', local: 'अंधेरी' },
-  dadar: { x: 245, y: 375, name: 'DADAR', local: 'दादर' },
-  churchgate: { x: 200, y: 630, name: 'CHURCHGATE', local: 'चर्चगेट' },
+const STATIONS: Record<Station, { name: string; local: string }> = {
+  andheri: { name: 'ANDHERI', local: 'अंधेरी' },
+  dadar: { name: 'DADAR', local: 'दादर' },
+  churchgate: { name: 'CHURCHGATE', local: 'चर्चगेट' },
 }
-const OFFICE = { x: 400, y: 718 }
-const NEXT: Record<Station, { x: number; y: number }> = {
-  andheri: STATIONS.dadar,
-  dadar: STATIONS.churchgate,
-  churchgate: OFFICE,
-}
+const COLUMNS_PER_ROW = 6
 
 const time = (value: string) => new Date(value).getTime()
 const carrier = (t: Tiffin) => t.carried_by?.split('-')[0] ?? ''
@@ -76,20 +70,24 @@ function isStranded(t: Tiffin, rain: Rain | null) {
   )
 }
 
-function position(t: Tiffin, waitingIndex: number) {
-  const from = STATIONS[t.station]
+function position(t: Tiffin, waitingIndex: number, view: View): Point {
+  const from = view.stations[t.station]
   if (t.status === 'carried') {
-    const to = NEXT[t.station]
-    const lane = (TEAM.indexOf(carrier(t)) - 2) * 38
-    const office = t.station === 'churchgate'
+    const lane = TEAM.indexOf(carrier(t))
+    if (t.station === 'churchgate') {
+      return { x: from.x + 76 + lane * 48, y: from.y + 58 }
+    }
+    const to = view.stations[t.station === 'andheri' ? 'dadar' : 'churchgate']
     return {
-      x: from.x + (to.x - from.x) * (office ? 0.6 : 0.68) + (office ? lane * 0.9 : lane + 40),
-      y: from.y + (to.y - from.y) * (office ? 0.45 : 0.68),
+      x: from.x + (to.x - from.x) * 0.5 + 44 + lane * 50,
+      y: from.y + (to.y - from.y) * 0.5,
     }
   }
+  const row = Math.floor(waitingIndex / COLUMNS_PER_ROW)
   return {
-    x: from.x + 50 + (waitingIndex % 6) * 34,
-    y: from.y - 30 + Math.floor(waitingIndex / 6) * 38,
+    x: from.x + 46 + (waitingIndex % COLUMNS_PER_ROW) * 34,
+    // Churchgate stacks upwards, to leave room for the offices below
+    y: from.y - 8 + (t.station === 'churchgate' ? -38 * row : 38 * row),
   }
 }
 
@@ -324,12 +322,16 @@ function TiffinMark({ tiffin, stranded }: { tiffin: Tiffin; stranded: boolean })
   return (
     <>
       {walking && (
-        <g className="walker">
-          <path d="M-5 45 V55 M5 45 V55" stroke="#3a2113" strokeWidth="4" strokeLinecap="round" />
-          <path d="M-9 31 Q0 24 9 31 L10 48 H-10 Z" fill="#fff" />
-          <circle cy="23" r="7" fill="#b9794f" />
-          <path d="M-8 21 Q0 17 8 21 L6 14 H-6 Z" fill="#fff" />
-          <text y="68" textAnchor="middle" className="walker-name">
+        <g className="cyclist">
+          <g className="wheel"><circle cy="30" r="10" /><path d="M-10 30 H10 M0 20 V40" /></g>
+          <g className="wheel"><circle cx="34" cy="30" r="10" /><path d="M24 30 H44 M34 20 V40" /></g>
+          <path className="frame" d="M-12 15 H10 M0 30 L10 14 L28 14 L16 30 H0 M10 14 L16 30 M34 30 L27 10 H32" />
+          <path d="M11 11 L21 18 L16 30" className="leg" />
+          <path d="M7 12 L13 -9 L22 -7 L17 13 Z" fill="#fff" className="kurta" />
+          <path d="M18 -4 L23 5 L30 9" className="arm" />
+          <circle cx="20" cy="-15" r="6.500" fill="#b9794f" />
+          <path d="M12 -17 Q20 -21 28 -17 L26 -24 H15 Z" fill="#fff" className="kurta" />
+          <text x="17" y="54" textAnchor="middle" className="cyclist-name">
             {carrier(tiffin)}
           </text>
         </g>
@@ -375,84 +377,32 @@ function About() {
   )
 }
 
-function Scenery() {
-  const coast =
-    'M130 -400 V-10 C90 60 120 130 100 200 C70 270 150 310 135 380 C120 440 170 480 140 540 C110 600 95 650 125 700 C140 730 130 750 150 770 V1200'
-  return (
-    <>
-      <defs>
-        <pattern id="waves" width="56" height="32" patternUnits="userSpaceOnUse">
-          <path d="M4 10 Q11 4 18 10 T32 10 M30 26 Q37 20 44 26 T58 26" className="wave" />
-        </pattern>
-        <pattern id="blocks" width="92" height="84" patternUnits="userSpaceOnUse">
-          <rect x="8" y="10" width="20" height="26" rx="3" />
-          <rect x="34" y="10" width="34" height="14" rx="3" />
-          <rect x="34" y="30" width="16" height="30" rx="3" />
-          <rect x="58" y="40" width="24" height="18" rx="3" />
-          <rect x="10" y="50" width="16" height="22" rx="3" />
-        </pattern>
-      </defs>
-      <rect x="-2000" y="-400" width="4000" height="1600" fill="url(#waves)" />
-      <path className="land" d={`${coast} H3000 V-400 Z`} />
-      <path className="blocks" d={`${coast} H3000 V-400 Z`} fill="url(#blocks)" />
-      <path className="beach" d={coast} />
+function useSize() {
+  const box = useRef<HTMLElement>(null)
+  const [size, setSize] = useState<Size | null>(null)
 
-      {[
-        [10, 96],
-        [-60, 420],
-        [45, 560],
-      ].map(([x, y]) => (
-        <g key={y} className="boat" transform={`translate(${x} ${y})`}>
-          <path d="M-18 0 H18 L11 10 H-11 Z" fill="#7a1f3d" />
-          <path d="M1 -3 V-30 L17 -3 Z" fill="#fff" />
-          <path d="M-2 -3 V-22 L-14 -3 Z" fill="#ffc21a" />
-        </g>
-      ))}
+  useEffect(() => {
+    if (!box.current) return
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      if (width && height) setSize({ width, height })
+    })
+    observer.observe(box.current)
+    return () => observer.disconnect()
+  }, [])
 
-      {[
-        [138, 40],
-        [122, 196],
-        [160, 455],
-        [132, 590],
-      ].map(([x, y]) => (
-        <g key={y} className="palm" transform={`translate(${x} ${y})`}>
-          <path d="M0 0 Q3 -12 0 -22" />
-          <path className="leaf" d="M0 -22 Q-12 -28 -16 -16 M0 -22 Q12 -28 16 -16 M0 -22 Q-6 -34 -14 -32 M0 -22 Q6 -34 14 -32" />
-        </g>
-      ))}
+  return [box, size] as const
+}
 
-      <path className="track" d="M205 -400 V120 L245 375 L200 630" />
-      <path className="sleepers" d="M205 -400 V120 L245 375 L200 630" />
-      <g className="train">
-        {[-34, 0, 34].map((x) => (
-          <g key={x} transform={`translate(${x} 0)`}>
-            <rect x="-16" y="-8" width="32" height="16" rx="4" fill="#7a1f3d" />
-            <rect x="-16" y="-2" width="32" height="4" fill="#ffc21a" />
-          </g>
-        ))}
-        <animateMotion
-          dur="16s"
-          repeatCount="indefinite"
-          rotate="auto"
-          keyTimes="0;1"
-          path="M205 -120 V120 L245 375 L200 630 L245 375 L205 120 V-120"
-        />
-      </g>
-      <path className="road" d="M200 630 L372 706" />
-
-      <g transform="translate(375 628)" className="offices">
-        <path d="M0 92 V40 H34 V92 Z M78 92 V46 H112 V92 Z" />
-        <path d="M34 92 V24 H78 V92 Z" />
-        <path d="M34 24 Q56 -14 78 24 Z" className="dome" />
-        <path d="M53 4 V-18 H59 V4 Z" className="dome" />
-        <path className="windows" d="M8 52 h7 v12 h-7z M20 52 h7 v12 h-7z M86 58 h7 v12 h-7z M98 58 h7 v12 h-7z M42 38 h8 v14 h-8z M62 38 h8 v14 h-8z M50 92 V72 Q56 64 62 72 V92 Z" />
-      </g>
-    </>
-  )
+function railPath(view: View) {
+  return 'M' + view.rail.map((p) => `${p.x} ${p.y}`).join(' L')
 }
 
 export default function App() {
   const { tiffins, rain, rainSeenAt, rescued, live, now } = useLiveTiffins()
+
+  const [mapBox, size] = useSize()
+  const view = useMemo(() => size && makeView(size), [size])
 
   // "This run" is every order placed within 10 minutes of the newest one
   const run = useMemo(() => {
@@ -473,11 +423,11 @@ export default function App() {
   const moving = run.filter((t) => t.status === 'waiting' || t.status === 'carried')
   const raining = now - rainSeenAt < RAIN_MS
 
-  const places = new Map<string, { x: number; y: number }>()
+  const places = new Map<string, Point>()
   const queue: Record<Station, number> = { andheri: 0, dadar: 0, churchgate: 0 }
   for (const t of moving) {
     const index = t.status === 'waiting' ? queue[t.station]++ : 0
-    places.set(t.id, position(t, index))
+    if (view) places.set(t.id, position(t, index, view))
   }
   // A fixed drawing order lets each tiffin glide instead of jumping
   const drawn = [...moving].sort((a, b) => a.id.localeCompare(b.id))
@@ -485,10 +435,14 @@ export default function App() {
   return (
     <main className={raining ? 'app raining' : 'app'}>
       <section className="side">
-        <h1>Dabbawala AI</h1>
+        <header className="hero">
+          <Skyline />
+          <p className="local-name" lang="mr">मुंबईचा डब्बावाला</p>
+          <h1>Dabbawala AI</h1>
+        </header>
         <p className="intro">
-          Five AI dabbawalas carry your message across Mumbai in ten languages.
-          Rain can stop a dabbawala. It can’t stop the delivery.
+          Five AI dabbawalas cycle your message across Mumbai in ten
+          languages. Rain can stop them, but not the delivery.
         </p>
         <About />
 
@@ -510,11 +464,7 @@ export default function App() {
                 <Cap />
                 <strong>{name}</strong>
                 <span>
-                  {down
-                    ? 'Caught in the rain'
-                    : load
-                      ? `Carrying ${load.language}`
-                      : 'Free'}
+                  {down ? 'Down!' : (load?.language ?? 'Free')}
                 </span>
               </li>
             )
@@ -523,12 +473,65 @@ export default function App() {
         {!live && <p className="live">Connecting to the live map…</p>}
       </section>
 
-      <section className="map" aria-label="Map of Mumbai's Western line">
-        <svg viewBox="0 0 520 760" role="img" aria-label="Tiffins on the move">
-          <Scenery />
+      <section className="map" ref={mapBox} aria-label="Map of Mumbai's Western line">
+        {view && <BaseMap view={view} />}
+        {view && (
+        <svg
+          className="overlay"
+          viewBox={`0 0 ${view.width} ${view.height}`}
+          role="img"
+          aria-label="Tiffins on the move"
+        >
+          <path className="track" d={railPath(view)} />
+          <path className="sleepers" d={railPath(view)} />
+          <g className="train">
+            {[-30, 0, 30].map((x) => (
+              <g key={x} transform={`translate(${x} 0)`}>
+                <rect x="-14" y="-7" width="28" height="14" rx="3" fill="#7a1f3d" />
+                <rect x="-14" y="-2" width="28" height="4" fill="#ffc21a" />
+              </g>
+            ))}
+            <animateMotion
+              key={`${view.width}x${view.height}`}
+              dur="20s"
+              repeatCount="indefinite"
+              rotate="auto"
+              path={railPath(view)}
+            />
+          </g>
 
-          {Object.values(STATIONS).map((s) => (
-            <g key={s.name} transform={`translate(${s.x} ${s.y})`}>
+          <g
+            transform={`translate(${view.stations.churchgate.x} ${view.stations.churchgate.y})`}
+          >
+            <path className="road" d="M0 0 V60 H50" />
+            <rect className="plate" x="46" y="18" width="268" height="104" rx="14" />
+            <text className="plate-name" x="302" y="112" textAnchor="end">Fort offices</text>
+          </g>
+
+          {(Object.keys(queue) as Station[]).map((name) => {
+            const count = queue[name]
+            if (!count) return null
+            const at = view.stations[name]
+            const rows = Math.ceil(count / COLUMNS_PER_ROW)
+            const height = rows * 38 + 10
+            return (
+              <rect
+                key={name}
+                className="plate"
+                x={at.x + 24}
+                y={name === 'churchgate' ? at.y + 16 - height : at.y - 34}
+                width={Math.min(count, COLUMNS_PER_ROW) * 34 + 10}
+                height={height}
+                rx="12"
+              />
+            )
+          })}
+
+          {(Object.keys(STATIONS) as Station[]).map((id) => {
+            const s = STATIONS[id]
+            const at = view.stations[id]
+            return (
+            <g key={id} transform={`translate(${at.x} ${at.y})`}>
               <circle r="9" className="stop" />
               <g transform="translate(-165 -27)">
                 <rect width="146" height="54" rx="4" className="board" />
@@ -540,10 +543,12 @@ export default function App() {
                 </text>
               </g>
             </g>
-          ))}
+            )
+          })}
 
           {drawn.map((t) => {
-            const p = places.get(t.id)!
+            const p = places.get(t.id)
+            if (!p) return null
             return (
               <g
                 key={t.id}
@@ -555,6 +560,7 @@ export default function App() {
             )
           })}
         </svg>
+        )}
         <div className="rain" aria-hidden="true" />
         <RainButton />
         {raining && (
@@ -566,12 +572,12 @@ export default function App() {
       </section>
 
       <section className="register">
-        <div className="score">
+        <div className="indicator">
           <p>
-            <strong>{delivered}</strong> of {run.length} delivered
+            Delivered <strong>{delivered}/{run.length}</strong>
           </p>
           <p>
-            <strong>{rescued.size}</strong> rescued
+            Rescued <strong>{rescued.size}</strong>
           </p>
         </div>
         <h2>Delivery register</h2>
